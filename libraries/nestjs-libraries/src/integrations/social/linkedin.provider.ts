@@ -1,3 +1,4 @@
+// Modified by Flagship Publishing (2026-12-21): drop openid/profile scopes and use /v2/me (r_basicprofile) instead of /v2/userinfo for LinkedIn Community Management API apps.
 import {
   AuthTokenDetails,
   PendingCheckResponse,
@@ -68,8 +69,6 @@ export class LinkedinProvider extends SocialAbstract implements SocialProvider {
 
   isBetweenSteps = false;
   scopes = [
-    'openid',
-    'profile',
     'w_member_social',
     'r_basicprofile',
     'rw_organization_admin',
@@ -153,25 +152,28 @@ export class LinkedinProvider extends SocialAbstract implements SocialProvider {
       })
     ).json();
 
-    const { vanityName } = await (
-      await fetch('https://api.linkedin.com/v2/me', {
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
-      })
+    const meData: any = await (
+      await fetch(
+        'https://api.linkedin.com/v2/me?projection=(id,localizedFirstName,localizedLastName,vanityName,profilePicture(displayImage~:playableStreams))',
+        {
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+          },
+        }
+      )
     ).json();
-
-    const {
-      name,
-      sub: id,
-      picture,
-    } = await (
-      await fetch('https://api.linkedin.com/v2/userinfo', {
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
-      })
-    ).json();
+    const id = meData.id;
+    const vanityName = meData.vanityName || '';
+    const name =
+      [meData.localizedFirstName, meData.localizedLastName]
+        .filter(Boolean)
+        .join(' ') ||
+      vanityName ||
+      id;
+    const picture =
+      meData.profilePicture?.['displayImage~']?.elements
+        ?.slice(-1)?.[0]
+        ?.identifiers?.[0]?.identifier || '';
 
     return {
       id,
@@ -233,25 +235,28 @@ export class LinkedinProvider extends SocialAbstract implements SocialProvider {
 
     this.checkScopes(this.scopes, scope);
 
-    const {
-      name,
-      sub: id,
-      picture,
-    } = await (
-      await fetch('https://api.linkedin.com/v2/userinfo', {
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
-      })
+    const meData: any = await (
+      await fetch(
+        'https://api.linkedin.com/v2/me?projection=(id,localizedFirstName,localizedLastName,vanityName,profilePicture(displayImage~:playableStreams))',
+        {
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+          },
+        }
+      )
     ).json();
-
-    const { vanityName } = await (
-      await fetch('https://api.linkedin.com/v2/me', {
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
-      })
-    ).json();
+    const id = meData.id;
+    const vanityName = meData.vanityName || '';
+    const name =
+      [meData.localizedFirstName, meData.localizedLastName]
+        .filter(Boolean)
+        .join(' ') ||
+      vanityName ||
+      id;
+    const picture =
+      meData.profilePicture?.['displayImage~']?.elements
+        ?.slice(-1)?.[0]
+        ?.identifiers?.[0]?.identifier || '';
 
     return {
       id,
